@@ -40,4 +40,8 @@ rows=read+ai+[
  grant('states:DescribeExecution states:GetExecutionHistory states:DescribeStateMachineForExecution states:StopExecution',sf+'execution:MediaPilot:*'),
  grant('logs:CreateLogGroup logs:PutRetentionPolicy logs:DeleteLogGroup logs:DescribeLogStreams logs:GetLogEvents logs:FilterLogEvents',[logs,logs+':*'])]
 print('Assigning MediaPilotConsole to',user)
-iam.put_user_policy(UserName=user,PolicyName='MediaPilotConsole',PolicyDocument=doc(rows))
+policy=iam.create_policy(PolicyName='MediaPilotConsole',PolicyDocument=doc(rows))['Policy']['Arn']
+iam.create_group(GroupName='MediaPilotOperators')
+iam.attach_group_policy(GroupName='MediaPilotOperators',PolicyArn=policy)
+iam.add_user_to_group(GroupName='MediaPilotOperators',UserName=user)
+print('MediaPilotOperators ready')
