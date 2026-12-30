@@ -8,6 +8,13 @@ a=session.client('sts').get_caller_identity()['Account']
 arn=f'arn:aws:states:us-east-1:{a}:stateMachine:MediaPilot'
 log='/aws/lambda/MediaPilot'
 def listing(client,api,field,**args):
+    if not client.can_paginate(api):
+        items=[]
+        while True:
+            page=getattr(client,api)(**args)
+            items.extend(page.get(field,[]))
+            if not page.get("NextToken"):return items
+            args["NextToken"]=page["NextToken"]
     return [x for page in client.get_paginator(api).paginate(**args) for x in page.get(field,[])]
 def inventory():
     found=b in [x['Name'] for x in s.list_buckets()['Buckets']]
