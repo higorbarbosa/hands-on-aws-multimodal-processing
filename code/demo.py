@@ -13,7 +13,7 @@ elif op=='list':
         print(json.loads(r['input'])['case'],r['status'],r.get('error',''))
         if r['status']=='SUCCEEDED':
             y=json.loads(r['output'])
-            print(y['estimate']['status'],y['summary']['text'])
+            print(y.get('location_check','baseline'), y['estimate']['status'],y['summary']['text'])
 elif op=='test':
     for a in sys.argv[2:]:
         assert a in ('policy','image','pdf')
