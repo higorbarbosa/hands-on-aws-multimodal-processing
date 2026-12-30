@@ -38,7 +38,7 @@ if worker:
 assert all(x['TranscriptionJobStatus'] in ('COMPLETED','FAILED') for x in jobs)
 keys=[x['Key'] for x in listing(s,'list_objects_v2','Contents',Bucket=b)] if found else []
 for k in keys:
-    assert k in {'incoming/'+x for x in os.listdir('samples')} or re.fullmatch(r'(transcripts|curated/(match|conflict|missing|unreadable))/mediapilot-[0-9a-f]{32}\.json',k),k
+    assert k=='transcripts/.write_access_check_file.temp' or k in {'incoming/'+x for x in os.listdir('samples')} or re.fullmatch(r'(transcripts|curated/(match|conflict|missing|unreadable))/mediapilot-[0-9a-f]{32}\.json',k),k
 if machine:f.delete_state_machine(stateMachineArn=arn)
 if worker:l.delete_function(FunctionName='MediaPilot')
 for job in jobs:t.delete_transcription_job(TranscriptionJobName=job['TranscriptionJobName'])
