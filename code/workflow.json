@@ -1,0 +1,190 @@
+{
+  "StartAt": "Collect",
+  "TimeoutSeconds": 360,
+  "States": {
+    "Collect": {
+      "Type": "Parallel",
+      "Branches": [
+        {
+          "StartAt": "Transcribe",
+          "States": {
+            "Transcribe": {
+              "Type": "Task",
+              "Resource": "FUNCTION_ARN",
+              "Parameters": {
+                "action": "start",
+                "case.$": "$.case"
+              },
+              "Retry": [
+                {
+                  "ErrorEquals": [
+                    "Lambda.ServiceException",
+                    "Lambda.TooManyRequestsException"
+                  ],
+                  "IntervalSeconds": 3,
+                  "MaxAttempts": 1,
+                  "BackoffRate": 2
+                }
+              ],
+              "Next": "Wait",
+              "ResultPath": "$.job"
+            },
+            "Wait": {
+              "Type": "Wait",
+              "Seconds": 15,
+              "Next": "Poll"
+            },
+            "Poll": {
+              "Type": "Task",
+              "Resource": "FUNCTION_ARN",
+              "Parameters": {
+                "action": "poll",
+                "case.$": "$.case",
+                "job.$": "$.job"
+              },
+              "Retry": [
+                {
+                  "ErrorEquals": [
+                    "Lambda.ServiceException",
+                    "Lambda.TooManyRequestsException"
+                  ],
+                  "IntervalSeconds": 3,
+                  "MaxAttempts": 1,
+                  "BackoffRate": 2
+                }
+              ],
+              "Next": "Ready",
+              "ResultPath": "$.call"
+            },
+            "Ready": {
+              "Type": "Choice",
+              "Choices": [
+                {
+                  "Variable": "$.call.status",
+                  "StringEquals": "DONE",
+                  "Next": "Transcript"
+                }
+              ],
+              "Default": "Wait"
+            },
+            "Transcript": {
+              "Type": "Pass",
+              "OutputPath": "$.call",
+              "End": true
+            }
+          }
+        },
+        {
+          "StartAt": "Textract",
+          "States": {
+            "Textract": {
+              "Type": "Task",
+              "Resource": "FUNCTION_ARN",
+              "Parameters": {
+                "action": "pdf",
+                "case.$": "$.case"
+              },
+              "Retry": [
+                {
+                  "ErrorEquals": [
+                    "Lambda.ServiceException",
+                    "Lambda.TooManyRequestsException"
+                  ],
+                  "IntervalSeconds": 3,
+                  "MaxAttempts": 1,
+                  "BackoffRate": 2
+                }
+              ],
+              "End": true
+            }
+          }
+        },
+        {
+          "StartAt": "Nova",
+          "States": {
+            "Nova": {
+              "Type": "Task",
+              "Resource": "FUNCTION_ARN",
+              "Parameters": {
+                "action": "image",
+                "case.$": "$.case"
+              },
+              "Retry": [
+                {
+                  "ErrorEquals": [
+                    "Lambda.ServiceException",
+                    "Lambda.TooManyRequestsException"
+                  ],
+                  "IntervalSeconds": 3,
+                  "MaxAttempts": 1,
+                  "BackoffRate": 2
+                }
+              ],
+              "End": true
+            }
+          }
+        },
+        {
+          "StartAt": "Policy",
+          "States": {
+            "Policy": {
+              "Type": "Task",
+              "Resource": "FUNCTION_ARN",
+              "Parameters": {
+                "action": "policy",
+                "case.$": "$.case"
+              },
+              "Retry": [
+                {
+                  "ErrorEquals": [
+                    "Lambda.ServiceException",
+                    "Lambda.TooManyRequestsException"
+                  ],
+                  "IntervalSeconds": 3,
+                  "MaxAttempts": 1,
+                  "BackoffRate": 2
+                }
+              ],
+              "End": true
+            }
+          }
+        }
+      ],
+      "ResultPath": "$.evidence",
+      "Next": "Review",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "Next": "CheckInputs"
+        }
+      ]
+    },
+    "Review": {
+      "Type": "Task",
+      "Resource": "FUNCTION_ARN",
+      "Parameters": {
+        "action": "report",
+        "case.$": "$.case",
+        "evidence.$": "$.evidence"
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 3,
+          "MaxAttempts": 1,
+          "BackoffRate": 2
+        }
+      ],
+      "End": true
+    },
+    "CheckInputs": {
+      "Type": "Fail",
+      "Error": "CheckInputs"
+    }
+  }
+}
